@@ -1,0 +1,43 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Bar (broken around the forearms), knee pad and its post -->
+    <path
+        android:strokeColor="#000000"
+        android:strokeAlpha="0.5"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M4.5,13L8,13M16,13L32,13M40,13L43.5,13M24,42.7L24,45M19,45L29,45" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeAlpha="0.5"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M15.5,39.5L32.5,39.5" />
+    <!-- Arms, elbows down, hands on the bar -->
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M19,17.5L13,23L12,12.5M29,17.5L35,23L36,12.5" />
+    <!-- Torso -->
+    <path
+        android:fillColor="#000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:pathData="M19,17L29,17L27,28L21,28Z" />
+    <!-- Legs, knees on the pad -->
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:pathData="M21.8,28.5L20,34.5M26.2,28.5L28,34.5" />
+    <!-- Head, chin over the bar -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M24,10.8C21.79,10.8 20,9.01 20,6.8C20,4.59 21.79,2.8 24,2.8C26.21,2.8 28,4.59 28,6.8C28,9.01 26.21,10.8 24,10.8Z" />
+</vector>

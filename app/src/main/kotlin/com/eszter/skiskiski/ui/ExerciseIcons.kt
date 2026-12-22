@@ -1,0 +1,44 @@
+package com.eszter.skiskiski.ui
+
+import androidx.annotation.DrawableRes
+import com.eszter.skiskiski.R
+import com.eszter.skiskiski.data.Exercise
+import com.eszter.skiskiski.data.ExerciseType
+
+/** Words looked for in a name. The first match wins, so "triceps pulldown" comes before "pulldown". */
+private val iconWords = listOf(
+    "stair" to R.drawable.ic_ex_stairs,
+    "elliptical" to R.drawable.ic_ex_elliptical,
+    "knee raise" to R.drawable.ic_ex_knee_raise,
+    "leg raise" to R.drawable.ic_ex_knee_raise,
+    "back extension" to R.drawable.ic_ex_back_extension,
+    "hyperextension" to R.drawable.ic_ex_back_extension,
+    "leg press" to R.drawable.ic_ex_leg_press,
+    "deadlift" to R.drawable.ic_ex_deadlift,
+    "overhead press" to R.drawable.ic_ex_overhead_press,
+    "shoulder press" to R.drawable.ic_ex_overhead_press,
+    "bench press" to R.drawable.ic_ex_bench_press,
+    "tricep" to R.drawable.ic_ex_triceps,
+    "pushdown" to R.drawable.ic_ex_triceps,
+    "pulldown" to R.drawable.ic_ex_lat_pulldown,
+    "chin up" to R.drawable.ic_ex_assisted_chin_up,
+    "chin-up" to R.drawable.ic_ex_assisted_chin_up,
+    "chinup" to R.drawable.ic_ex_assisted_chin_up,
+    "lying leg curl" to R.drawable.ic_ex_leg_curl,
+    "leg curl" to R.drawable.ic_ex_seated_leg_curl,
+    "leg extension" to R.drawable.ic_ex_leg_extension,
+    "calf" to R.drawable.ic_ex_calf_raise,
+    "rowing" to R.drawable.ic_ex_rowing,
+    "abduction" to R.drawable.ic_ex_abduction,
+    "adduction" to R.drawable.ic_ex_adduction,
+    "lateral raise" to R.drawable.ic_ex_lateral_raise,
+    "squat" to R.drawable.ic_ex_squat,
+)
+
+/** Picked from the name, so nothing extra is stored. Unknown names get a heartbeat or a dumbbell. */
+@DrawableRes
+fun exerciseIcon(exercise: Exercise): Int {
+    val name = exercise.name.lowercase()
+    return iconWords.firstOrNull { (word, _) -> word in name }?.second
+        ?: if (exercise.type == ExerciseType.CARDIO) R.drawable.ic_ex_cardio else R.drawable.ic_ex_weights
+}

@@ -1,0 +1,17 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+
+# Machine-specific and secret files: never commit these
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+.DS_Store
+.idea/
+
+# Workout exports are personal data
+*.csv
+*.tsv
