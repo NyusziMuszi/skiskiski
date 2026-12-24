@@ -42,6 +42,27 @@ class TrendsTest {
     }
 
     @Test
+    fun caloriesPerMinuteOnlyCountsSetsWithCalories() {
+        val history = listOf(
+            entry("2026-12-15", 1, seconds = 1200, calories = 300),
+            entry("2026-12-15", 2, seconds = 600),
+        )
+        assertEquals(15.0, points(history, Metric.CALORIES_PER_MINUTE).single().value, 0.0)
+        assertEquals(listOf(Metric.MINUTES, Metric.CALORIES_PER_MINUTE), metricsFor(ExerciseType.CARDIO, history))
+        assertEquals("30 min, 300 kcal", setSummary(ExerciseType.CARDIO, history))
+    }
+
+    @Test
+    fun floorsAddUp() {
+        val history = listOf(
+            entry("2026-12-15", 1, seconds = 600, level = 8.0, floors = 40),
+            entry("2026-12-15", 2, seconds = 300, level = 8.0, floors = 20),
+        )
+        assertEquals(60.0, points(history, Metric.FLOORS).single().value, 0.0)
+        assertEquals("15 min, level 8, 60 floors", setSummary(ExerciseType.CARDIO, history))
+    }
+
+    @Test
     fun perSideRepsChartTheWeakerSide() {
         val history = listOf(
             entry("2026-12-15", 1, reps = 12, repsRight = 9),

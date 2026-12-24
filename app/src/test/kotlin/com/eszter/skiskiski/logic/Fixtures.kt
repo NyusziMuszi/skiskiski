@@ -17,6 +17,8 @@ fun entry(
     repsRight: Int? = null,
     seconds: Int? = null,
     level: Double? = null,
+    calories: Int? = null,
+    floors: Int? = null,
     warmup: Boolean = false,
     exerciseId: Long = 1,
 ): SetEntry {
@@ -32,6 +34,8 @@ fun entry(
         repsRight = repsRight,
         seconds = seconds,
         level = level,
+        calories = calories,
+        floors = floors,
         warmup = warmup,
         setKey = "test|$id",
     )

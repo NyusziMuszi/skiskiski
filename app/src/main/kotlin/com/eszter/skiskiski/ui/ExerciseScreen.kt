@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eszter.skiskiski.R
+import com.eszter.skiskiski.data.CardioExtra
 import com.eszter.skiskiski.data.Exercise
 import com.eszter.skiskiski.data.ExerciseType
 import com.eszter.skiskiski.data.SetEntry
@@ -62,15 +64,23 @@ private data class Values(
     val repsRight: String,
     val minutes: String,
     val level: String,
+    /** Calories or floors, for a cardio exercise that logs one of them. */
+    val extra: String,
     val warmup: Boolean,
 )
 
-private fun SetRow.values() = Values(
+private fun SetRow.values(exercise: Exercise) = Values(
     weight = weightKg?.let(::formatNumber).orEmpty(),
     reps = reps?.toString().orEmpty(),
     repsRight = repsRight?.toString().orEmpty(),
     minutes = seconds?.let { formatNumber(it / 60.0) }.orEmpty(),
     level = level?.let(::formatNumber).orEmpty(),
+    // The result of a session, not a target, so it is never pre-filled from last time.
+    extra = when (exercise.extra) {
+        CardioExtra.NONE -> null
+        CardioExtra.CALORIES -> done?.calories
+        CardioExtra.FLOORS -> done?.floors
+    }?.toString().orEmpty(),
     warmup = warmup,
 )
 
@@ -79,6 +89,8 @@ private fun String.number(): Double? = replace(',', '.').toDoubleOrNull()
 private fun Values.repsNumber() = reps.number()?.roundToInt()
 
 private fun Values.repsRightNumber() = repsRight.number()?.roundToInt()
+
+private fun Values.extraNumber() = extra.number()?.roundToInt()
 
 private fun Values.secondsNumber() = minutes.number()?.let { (it * 60).roundToInt() }
 
@@ -94,7 +106,13 @@ private fun Values.complete(exercise: Exercise): Boolean {
 
 private fun SetEntry.with(values: Values, exercise: Exercise) =
     if (exercise.type == ExerciseType.CARDIO) {
-        copy(seconds = values.secondsNumber(), level = values.level.number())
+        copy(
+            seconds = values.secondsNumber(),
+            level = values.level.number(),
+            // A number this exercise no longer logs is kept, not wiped.
+            calories = if (exercise.extra == CardioExtra.CALORIES) values.extraNumber() else calories,
+            floors = if (exercise.extra == CardioExtra.FLOORS) values.extraNumber() else floors,
+        )
     } else {
         // A weight pre-filled from older history must not be saved unseen.
         val weight = values.weight.number().takeIf { exercise.type != ExerciseType.REPS_ONLY }
@@ -112,6 +130,15 @@ private fun Captioned(caption: String, colour: Color, modifier: Modifier = Modif
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(caption, style = MaterialTheme.typography.labelLarge, color = colour)
         content()
+    }
+}
+
+/** A label to the left of a field. The labels share one width, so stacked fields line up. */
+@Composable
+private fun Labelled(label: String, colour: Color, field: @Composable (Modifier) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, Modifier.width(64.dp), colour, style = MaterialTheme.typography.labelLarge)
+        field(Modifier.weight(1f))
     }
 }
 
@@ -136,12 +163,18 @@ fun ExerciseScreen(
     val weighted = !cardio && exercise.type != ExerciseType.REPS_ONLY
     // Left and right reps don't fit beside the weight in one row, so each set takes two lines.
     val sided = exercise.perSide && !cardio
+    // Nor does a third cardio number.
+    val extraName = when (exercise.extra) {
+        CardioExtra.NONE -> null
+        CardioExtra.CALORIES -> "calories"
+        CardioExtra.FLOORS -> "floors"
+    }.takeIf { cardio }
     var rowCount by rememberSaveable { mutableStateOf<Int?>(null) }
     val rows = setRows(exercise, history, day, rowCount)
 
     // Rows changed by hand. They take priority over the pre-filled or saved values.
     val edits = remember { mutableStateMapOf<Int, Values>() }
-    fun shown(row: SetRow) = edits[row.number] ?: row.values()
+    fun shown(row: SetRow) = edits[row.number] ?: row.values(exercise)
 
     // Rows ticked but not yet read back, so a double tap can't save a set twice.
     val saving = remember { HashSet<Int>() }
@@ -221,7 +254,7 @@ fun ExerciseScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            if (!sided) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!sided && extraName == null) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val style = MaterialTheme.typography.labelLarge
                 val colour = MaterialTheme.colorScheme.onSurfaceVariant
                 Text("Set", Modifier.width(32.dp), colour, textAlign = TextAlign.Center, style = style)
@@ -251,27 +284,62 @@ fun ExerciseScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(
-                        // Filled in on a ticked row, to keep the stripes away from the number.
-                        Modifier.size(32.dp).clip(CircleShape)
-                            .then(if (ticked) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
-                            .then(
-                                if (values.warmup) Modifier.dashedRing(MaterialTheme.colorScheme.onSurface)
-                                else Modifier,
-                            )
-                            .clickable(enabled = !cardio) { change(row, values.copy(warmup = !values.warmup)) }
-                            .semantics {
-                                contentDescription = if (values.warmup) "Warm-up set" else "Set $label"
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                    // Beside the first field, however many lines the set takes.
+                    Column(Modifier.align(Alignment.Top)) {
+                        // As tall as the caption above a per-side set's first field.
+                        if (sided) Text("", style = MaterialTheme.typography.labelLarge)
+                        Box(Modifier.height(StepperHeight), contentAlignment = Alignment.Center) {
+                            Box(
+                                // Filled in on a ticked row, to keep the stripes away from the number.
+                                Modifier.size(32.dp).clip(CircleShape)
+                                    .then(if (ticked) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
+                                    .then(
+                                        if (values.warmup) Modifier.dashedRing(MaterialTheme.colorScheme.onSurface)
+                                        else Modifier,
+                                    )
+                                    .clickable(enabled = !cardio) { change(row, values.copy(warmup = !values.warmup)) }
+                                    .semantics {
+                                        contentDescription = if (values.warmup) "Warm-up set" else "Set $label"
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
                     }
-                    if (cardio) {
+                    if (cardio && extraName != null) {
+                        val size = if (exercise.extra == CardioExtra.CALORIES) 10.0 else 1.0
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Labelled("minutes", captionColour) {
+                                NumberStepper(
+                                    values.minutes, "minutes",
+                                    { change(row, values.copy(minutes = it)) },
+                                    { change(row, values.copy(minutes = step(values.minutes, it.toDouble()))) },
+                                    it,
+                                )
+                            }
+                            Labelled("level", captionColour) {
+                                NumberStepper(
+                                    values.level, "level",
+                                    { change(row, values.copy(level = it)) },
+                                    { change(row, values.copy(level = step(values.level, it.toDouble()))) },
+                                    it,
+                                )
+                            }
+                            Labelled(extraName, captionColour) {
+                                NumberStepper(
+                                    values.extra, extraName,
+                                    { change(row, values.copy(extra = it)) },
+                                    { change(row, values.copy(extra = step(values.extra, it * size))) },
+                                    it,
+                                )
+                            }
+                        }
+                    } else if (cardio) {
                         NumberStepper(
                             values.minutes, "minutes",
                             { change(row, values.copy(minutes = it)) },

@@ -5,12 +5,15 @@ import com.eszter.skiskiski.data.SetEntry
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class Metric(val label: String, val unit: String) {
     WEIGHT("Weight", "kg"),
     REPS("Reps", "reps"),
     MINUTES("Time", "min"),
     LEVEL("Level", "levels"),
+    CALORIES_PER_MINUTE("Calories per min", "kcal/min"),
+    FLOORS("Floors", "floors"),
 }
 
 enum class Range(val label: String, val months: Long?) {
@@ -22,7 +25,7 @@ enum class Range(val label: String, val months: Long?) {
 data class Point(val day: Long, val value: Double)
 
 /**
- * One point per visit: the best weight, reps or level, or the total time. No warm-ups.
+ * One point per visit: the best weight, reps or level, or the total time or floors. No warm-ups.
  * For a per-side set the reps are the weaker side's, as that is what both sides managed.
  */
 fun points(history: List<SetEntry>, metric: Metric): List<Point> =
@@ -34,15 +37,25 @@ fun points(history: List<SetEntry>, metric: Metric): List<Point> =
                 Metric.REPS -> sets.mapNotNull { set -> set.reps?.let { minOf(it, set.repsRight ?: it) } }.maxOrNull()?.toDouble()
                 Metric.MINUTES -> sets.sumOf { it.seconds ?: 0 }.takeIf { it > 0 }?.let { it / 60.0 }
                 Metric.LEVEL -> sets.mapNotNull { it.level }.maxOrNull()
+                Metric.CALORIES_PER_MINUTE -> caloriesPerMinute(sets)
+                Metric.FLOORS -> sets.sumOf { it.floors ?: 0 }.takeIf { it > 0 }?.toDouble()
             }
             value?.let { Point(day, it) }
         }
         .sortedBy { it.day }
 
+/** How hard a visit was, however long it lasted. Sets without calories don't dilute it. */
+private fun caloriesPerMinute(sets: List<SetEntry>): Double? {
+    val counted = sets.filter { (it.calories ?: 0) > 0 && (it.seconds ?: 0) > 0 }
+    if (counted.isEmpty()) return null
+    val perMinute = counted.sumOf { it.calories ?: 0 } * 60.0 / counted.sumOf { it.seconds ?: 0 }
+    return (perMinute * 10).roundToInt() / 10.0
+}
+
 /** The metrics with something to show, main one first. */
 fun metricsFor(type: ExerciseType, history: List<SetEntry>): List<Metric> {
     val wanted = when (type) {
-        ExerciseType.CARDIO -> listOf(Metric.MINUTES, Metric.LEVEL)
+        ExerciseType.CARDIO -> listOf(Metric.MINUTES, Metric.LEVEL, Metric.CALORIES_PER_MINUTE, Metric.FLOORS)
         ExerciseType.REPS_ONLY -> listOf(Metric.REPS)
         else -> listOf(Metric.WEIGHT, Metric.REPS)
     }

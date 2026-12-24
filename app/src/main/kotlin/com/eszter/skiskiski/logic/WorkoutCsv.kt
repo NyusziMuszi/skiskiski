@@ -1,5 +1,6 @@
 package com.eszter.skiskiski.logic
 
+import com.eszter.skiskiski.data.CardioExtra
 import com.eszter.skiskiski.data.Exercise
 import com.eszter.skiskiski.data.ExerciseType
 import com.eszter.skiskiski.data.SetEntry
@@ -30,6 +31,9 @@ data class ImportedSet(
     val type: ExerciseType? = null,
     val usual: Boolean? = null,
     val perSide: Boolean? = null,
+    val calories: Int? = null,
+    val floors: Int? = null,
+    val extra: CardioExtra? = null,
 )
 
 /** [skipped] says why each unreadable row was left out. */
@@ -137,6 +141,8 @@ fun parseWorkoutCsv(text: String, zone: ZoneId): ParsedFile {
         val repsRight = number("reps_right")?.roundToInt()
         val seconds = number("duration_seconds")?.roundToInt()
         val level = number("level")
+        val calories = number("calories")?.roundToInt()
+        val floors = number("floors")?.roundToInt()
         badNumber?.let { return@mapIndexedNotNull skip("can't read $it") }
 
         val setIndex = number("set_index")?.roundToInt() ?: 0
@@ -164,6 +170,9 @@ fun parseWorkoutCsv(text: String, zone: ZoneId): ParsedFile {
             type = ExerciseType.entries.find { it.name == cell("exercise_type") },
             usual = cell("exercise_usual").toBooleanStrictOrNull(),
             perSide = cell("exercise_per_side").toBooleanStrictOrNull(),
+            calories = calories,
+            floors = floors,
+            extra = CardioExtra.entries.find { it.name == cell("exercise_extra") },
         )
     }
 
@@ -187,7 +196,7 @@ fun writeBackupCsv(exercises: List<Exercise>, sets: List<SetEntry>, zone: ZoneId
         csvRow(
             "start_time", "exercise_title", "set_index", "set_type", "weight_kg", "reps",
             "duration_seconds", "level", "day", "logged_at", "set_key", "exercise_type",
-            "exercise_usual", "reps_right", "exercise_per_side",
+            "exercise_usual", "reps_right", "exercise_per_side", "calories", "floors", "exercise_extra",
         ),
     )
     sets.sortedWith(compareBy({ it.day }, { it.loggedAt }, { it.setNumber })).forEach { set ->
@@ -209,6 +218,9 @@ fun writeBackupCsv(exercises: List<Exercise>, sets: List<SetEntry>, zone: ZoneId
                 exercise.usual,
                 set.repsRight,
                 exercise.perSide,
+                set.calories,
+                set.floors,
+                exercise.extra.name,
             ),
         )
     }

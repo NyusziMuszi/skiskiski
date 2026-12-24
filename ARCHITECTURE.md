@@ -69,7 +69,8 @@ which is flat. Main buttons are `InkButton`.
 
 ## Database
 
-Version 2 (v2 added `exercise.perSide` and `set_entry.repsRight`, for exercises done per leg or arm: `reps` is
+Version 4 (v4 changed no tables, it only turned `perSide` on for Lateral raise with lunge. v3 added `exercise.extra`, `set_entry.calories` and `set_entry.floors`: a cardio exercise can log
+one of the two as a third, optional number, never pre-filled. v2 added `exercise.perSide` and `set_entry.repsRight`, for exercises done per leg or arm: `reps` is
 then the left side). When a table changes, raise the version and add an auto-migration in `AppDatabase.kt`,
 or the app will crash on the phone's existing data. Room writes each version's layout to
 `app/schemas/`; keep those files in git.

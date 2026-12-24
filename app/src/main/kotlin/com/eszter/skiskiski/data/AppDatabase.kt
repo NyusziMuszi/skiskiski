@@ -15,10 +15,15 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 enum class ExerciseType { WEIGHT, OPTIONAL_WEIGHT, REPS_ONLY, CARDIO }
+
+/** A third number a cardio exercise can log, read off the machine's display at the end. */
+enum class CardioExtra { NONE, CALORIES, FLOORS }
 
 @Entity(tableName = "exercise")
 data class Exercise(
@@ -36,6 +41,8 @@ data class Exercise(
     val hidden: Boolean = false,
     /** Reps are logged for the left and right side separately, e.g. a lunge. */
     @ColumnInfo(defaultValue = "0") val perSide: Boolean = false,
+    /** Always NONE unless the type is CARDIO. */
+    @ColumnInfo(defaultValue = "NONE") val extra: CardioExtra = CardioExtra.NONE,
 )
 
 /** One saved set. Any day with at least one of these counts as a gym day. */
@@ -58,6 +65,9 @@ data class SetEntry(
     val repsRight: Int? = null,
     val seconds: Int? = null,
     val level: Double? = null,
+    /** The machine's own estimate. */
+    val calories: Int? = null,
+    val floors: Int? = null,
     val warmup: Boolean = false,
     /** Unique per set, so importing or restoring the same file twice adds nothing. */
     val setKey: String,
@@ -124,11 +134,33 @@ interface GymDao {
     }
 }
 
+/** Turns the new field on for the two starter exercises, on phones that already have them. */
+class AddCardioExtras : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE exercise SET extra = 'CALORIES' WHERE type = 'CARDIO' AND name = 'Elliptical' COLLATE NOCASE")
+        db.execSQL("UPDATE exercise SET extra = 'FLOORS' WHERE type = 'CARDIO' AND name = 'Stairclimb' COLLATE NOCASE")
+    }
+}
+
+/** Version 2 added per-side reps but left them off on phones that already had this starter exercise. */
+class TurnOnLungeSides : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE exercise SET perSide = 1 " +
+                "WHERE type != 'CARDIO' AND name = 'Lateral raise with lunge' COLLATE NOCASE",
+        )
+    }
+}
+
 /** When a table is added or changed, raise [version] and add an auto-migration. */
 @Database(
     entities = [Exercise::class, SetEntry::class, AppSettings::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 4,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3, spec = AddCardioExtras::class),
+        AutoMigration(from = 3, to = 4, spec = TurnOnLungeSides::class),
+    ],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gymDao(): GymDao

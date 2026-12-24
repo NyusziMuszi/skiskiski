@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.eszter.skiskiski.data.CardioExtra
 import com.eszter.skiskiski.data.Exercise
 import com.eszter.skiskiski.data.ExerciseType
 import com.eszter.skiskiski.data.HEAVY_MACHINE_STEP
@@ -32,6 +33,12 @@ private val typeLabels = mapOf(
     ExerciseType.OPTIONAL_WEIGHT to "Optional weight",
     ExerciseType.REPS_ONLY to "Reps only",
     ExerciseType.CARDIO to "Cardio",
+)
+
+private val extraLabels = mapOf(
+    CardioExtra.NONE to "Nothing else",
+    CardioExtra.CALORIES to "Calories",
+    CardioExtra.FLOORS to "Floors",
 )
 
 private val steps = listOf(1.0, 2.5, MACHINE_STEP, 5.0, HEAVY_MACHINE_STEP, 10.0)
@@ -53,6 +60,7 @@ fun EditExerciseScreen(
     var step by remember { mutableStateOf(exercise?.stepKg ?: MACHINE_STEP) }
     var hidden by remember { mutableStateOf(exercise?.hidden ?: false) }
     var perSide by remember { mutableStateOf(exercise?.perSide ?: false) }
+    var extra by remember { mutableStateOf(exercise?.extra ?: CardioExtra.NONE) }
 
     // Names must differ, because restoring a backup matches on them.
     val taken = exercises.any { it.id != exercise?.id && it.name.equals(name.trim(), ignoreCase = true) }
@@ -69,6 +77,7 @@ fun EditExerciseScreen(
             stepKg = step,
             hidden = hidden,
             perSide = perSide && type != ExerciseType.CARDIO,
+            extra = if (type == ExerciseType.CARDIO) extra else CardioExtra.NONE,
         )
         when {
             exercise == null -> onAdd(edited)
@@ -100,6 +109,10 @@ fun EditExerciseScreen(
             SectionLabel("List")
             Chips(listOf(true, false), usual, { if (it) "Usual" else "Sometimes" }) { usual = it }
 
+            if (type == ExerciseType.CARDIO) {
+                SectionLabel("Log as well as minutes and level")
+                Chips(CardioExtra.entries, extra, { extraLabels.getValue(it) }) { extra = it }
+            }
             if (type != ExerciseType.CARDIO) {
                 SectionLabel("Sets to start with")
                 Counter(sets, 1..10) { sets = it }

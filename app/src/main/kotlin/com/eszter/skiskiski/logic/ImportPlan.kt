@@ -1,5 +1,6 @@
 package com.eszter.skiskiski.logic
 
+import com.eszter.skiskiski.data.CardioExtra
 import com.eszter.skiskiski.data.Exercise
 import com.eszter.skiskiski.data.ExerciseType
 import com.eszter.skiskiski.data.MACHINE_STEP
@@ -63,6 +64,7 @@ private fun newExercise(name: String, sets: List<ImportedSet>): Exercise {
         type = type,
         usual = sets.firstNotNullOfOrNull { it.usual } ?: false,
         perSide = sets.firstNotNullOfOrNull { it.perSide } ?: false,
+        extra = sets.firstNotNullOfOrNull { it.extra } ?: CardioExtra.NONE,
         position = 0,
         defaultSets = if (type == ExerciseType.CARDIO) 1 else 3,
         defaultReps = 10,
@@ -100,6 +102,8 @@ fun buildImport(
                 repsRight = it.repsRight,
                 seconds = it.seconds,
                 level = it.level,
+                calories = it.calories,
+                floors = it.floors,
                 warmup = it.warmup,
                 setKey = it.setKey,
             )

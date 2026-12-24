@@ -373,10 +373,13 @@ fun NumberStepper(
     }
 }
 
+/** How tall a [NumberStepper] is, for lining things up beside one. */
+val StepperHeight = 52.dp
+
 @Composable
 private fun StepButton(symbol: String, description: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(width = 40.dp, height = 52.dp).clickable(onClick = onClick)
+        Modifier.size(width = 40.dp, height = StepperHeight).clickable(onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

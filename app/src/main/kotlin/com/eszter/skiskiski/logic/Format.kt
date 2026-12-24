@@ -20,7 +20,7 @@ private fun repsText(set: SetEntry): String? {
 }
 
 /**
- * One line for a visit, e.g. "3 × 5 at 40 kg", "3 × 10 each side" or "20 min, level 8".
+ * One line for a visit, e.g. "3 × 5 at 40 kg", "3 × 10 each side" or "20 min, level 8, 380 kcal".
  * Warm-ups are left out.
  */
 fun setSummary(type: ExerciseType, sets: List<SetEntry>): String {
@@ -30,9 +30,13 @@ fun setSummary(type: ExerciseType, sets: List<SetEntry>): String {
     if (type == ExerciseType.CARDIO) {
         val seconds = work.sumOf { it.seconds ?: 0 }
         val level = work.mapNotNull { it.level }.maxOrNull()
+        val calories = work.sumOf { it.calories ?: 0 }
+        val floors = work.sumOf { it.floors ?: 0 }
         return listOfNotNull(
             "${formatNumber(seconds / 60.0)} min".takeIf { seconds > 0 },
             level?.let { "level ${formatNumber(it)}" },
+            "$calories kcal".takeIf { calories > 0 },
+            (if (floors == 1) "1 floor" else "$floors floors").takeIf { floors > 0 },
         ).joinToString(", ").ifEmpty { "Done" }
     }
 

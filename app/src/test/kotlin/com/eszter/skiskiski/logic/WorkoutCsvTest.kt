@@ -1,5 +1,6 @@
 package com.eszter.skiskiski.logic
 
+import com.eszter.skiskiski.data.CardioExtra
 import com.eszter.skiskiski.data.ExerciseType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -80,6 +81,17 @@ class WorkoutCsvTest {
         val (added, entries) = buildImport(listOf(read), mapOf("Lunge" to Choice.AddNew))
         assertTrue(added.single().perSide)
         assertEquals(8, entries.single().repsRight)
+    }
+
+    @Test
+    fun aBackupKeepsCaloriesAndFloors() {
+        val exercises = listOf(exercise("Stairs", ExerciseType.CARDIO).copy(extra = CardioExtra.FLOORS))
+        val set = entry("2026-12-15", seconds = 600, calories = 120, floors = 40)
+        val read = parseWorkoutCsv(writeBackupCsv(exercises, listOf(set), zone), zone).sets
+        val (added, entries) = buildImport(read, mapOf("Stairs" to Choice.AddNew))
+        assertEquals(CardioExtra.FLOORS, added.single().extra)
+        assertEquals(120, entries.single().calories)
+        assertEquals(40, entries.single().floors)
     }
 
     @Test

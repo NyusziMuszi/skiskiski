@@ -24,6 +24,7 @@ fun starterExercises(): List<Exercise> {
         reps: Int = 10,
         step: Double = MACHINE_STEP,
         perSide: Boolean = false,
+        extra: CardioExtra = CardioExtra.NONE,
     ) = Exercise(
         name = name,
         type = type,
@@ -33,11 +34,12 @@ fun starterExercises(): List<Exercise> {
         defaultReps = reps,
         stepKg = step,
         perSide = perSide,
+        extra = extra,
     )
 
     return listOf(
-        exercise("Stairclimb", CARDIO, usual = true),
-        exercise("Elliptical", CARDIO, usual = true),
+        exercise("Stairclimb", CARDIO, usual = true, extra = CardioExtra.FLOORS),
+        exercise("Elliptical", CARDIO, usual = true, extra = CardioExtra.CALORIES),
         exercise("Hanging knee raise", REPS_ONLY, usual = true),
         exercise("Back extension", WEIGHT, usual = true),
         exercise("Horizontal leg press", WEIGHT, usual = true),
