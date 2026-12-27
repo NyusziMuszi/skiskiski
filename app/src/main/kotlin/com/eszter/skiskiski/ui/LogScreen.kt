@@ -2,6 +2,7 @@ package com.eszter.skiskiski.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,9 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,9 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.eszter.skiskiski.R
 import com.eszter.skiskiski.data.Exercise
 import com.eszter.skiskiski.data.SetEntry
 import com.eszter.skiskiski.logic.previousVisit
@@ -53,6 +50,7 @@ fun LogScreen(
     }
     val (usual, sometimes) = toDo.partition { it.usual }
     val listState = rememberLazyListState()
+    val snow = rememberSnowBank("search", seed = 2)
 
     fun LazyListScope.group(title: String, list: List<Exercise>, isDone: Boolean = false) {
         if (list.isEmpty()) return
@@ -71,9 +69,9 @@ fun LogScreen(
             }
             ListCard(exercise.name, subtitle, { onOpen(exercise.id) }, exerciseIcon(exercise), isDone) {
                 if (isDone) {
-                    Icon(
-                        painterResource(R.drawable.ic_check),
-                        contentDescription = "Done",
+                    DotIcon(
+                        DotIcons.check,
+                        description = "Done",
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -81,47 +79,52 @@ fun LogScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        // The tab needs no title, the bottom menu says where you are. Opened from a day, it says which.
-        if (onBack != null) ScreenHeader(if (day == today) "Log" else "Add to ${relativeDay(day, today)}", onBack)
-        // Outside the list, so it stays put while the exercises scroll.
-        SearchField(
-            query,
-            {
-                query = it
-                // Show the matches from the first one, however far down the list was.
-                listState.requestScrollToItem(0)
-            },
-            "Search exercises",
-            Modifier.padding(start = 16.dp, top = if (onBack == null) 12.dp else 0.dp, end = 16.dp, bottom = 8.dp),
-        )
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (search.isNotEmpty() && visible.isEmpty()) {
-                item(key = "no-match") {
-                    Text(
-                        "No exercises match \"$search\".",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
+    // In a box, so that snow can fall in front of the whole screen.
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            // The tab needs no title, the bottom menu says where you are. Opened from a day, it says which.
+            if (onBack != null) ScreenHeader(if (day == today) "Log" else "Add to ${relativeDay(day, today)}", onBack)
+            // Outside the list, so it stays put while the exercises scroll.
+            SearchField(
+                query,
+                {
+                    query = it
+                    // Show the matches from the first one, however far down the list was.
+                    listState.requestScrollToItem(0)
+                },
+                "Search exercises",
+                snow,
+                Modifier.padding(start = 16.dp, top = if (onBack == null) 12.dp else 0.dp, end = 16.dp, bottom = 8.dp),
+            )
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (search.isNotEmpty() && visible.isEmpty()) {
+                    item(key = "no-match") {
+                        Text(
+                            "No exercises match \"$search\".",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
+                    }
                 }
-            }
-            group("Usual", usual)
-            group("Sometimes", sometimes)
-            group(if (day == today) "Done today" else "Done that day", done, isDone = true)
-            item(key = "add") {
-                OutlinedButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text("Add exercise")
+                group("Usual", usual)
+                group("Sometimes", sometimes)
+                group(if (day == today) "Done today" else "Done that day", done, isDone = true)
+                item(key = "add") {
+                    PlainButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                        Text("Add exercise")
+                    }
                 }
-            }
-            item(key = "reorder") {
-                OutlinedButton(onClick = onReorder, modifier = Modifier.fillMaxWidth()) {
-                    Text("Reorder exercises")
+                item(key = "reorder") {
+                    PlainButton(onClick = onReorder, modifier = Modifier.fillMaxWidth()) {
+                        Text("Reorder exercises")
+                    }
                 }
             }
         }
+        Snowfall(snow, Modifier.matchParentSize())
     }
 }

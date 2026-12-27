@@ -122,7 +122,7 @@ fun ChartScreen(
             item {
                 val point = shown[selected]
                 Column {
-                    Text(valueText(point.value, metric), style = MaterialTheme.typography.headlineMedium)
+                    Text(valueText(point.value, metric), Modifier.onMatrix(text = true), style = MaterialTheme.typography.headlineMedium)
                     Text(
                         LocalDate.ofEpochDay(point.day).format(pointDate),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

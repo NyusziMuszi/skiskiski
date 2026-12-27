@@ -42,7 +42,8 @@ All under `app/src/main/kotlin/com/eszter/skiskiski/`.
 | `logic/Format.kt` | Numbers, set summaries, "Yesterday" / "Tuesday" / "15 Dec" |
 | `logic/WorkoutCsv.kt` | Reads Hevy exports and backups, writes backups |
 | `logic/ImportPlan.kt` | Matches imported names to exercises, builds what to save |
-| `ui/` | One file per screen, plus `MonthCalendar`, `TrendChart`, `Skier` (the countdown photo), `Components`, `ExerciseIcons`, `AppTheme`, `Patterns` (stripes, the card outline and the dashed ring) |
+| `logic/SnowPile.kt` | Snow heaping up on a ledge, column by column, and being shaken off |
+| `ui/` | One file per screen, plus `MonthCalendar`, `TrendChart`, `Skier` (the countdown photo), `Components`, `ExerciseIcons`, `AppTheme`, `Dots` (the shared dot drawing and the countdown number), `DotIcons` (icons for buttons and the menu), `Snow` (falling, lying and shaken off), `Patterns` (dot grids) |
 
 `logic/` is plain Kotlin with no Android code, so it is unit-tested directly.
 
@@ -54,18 +55,59 @@ colour). Never use colour alone to show a state.
 | Look | Means |
 |---|---|
 | Solid black (white in dark mode) | Done: gym day, visit made, tick button, a done exercise's icon. Also the picked chip |
-| Bold stripes | Trip day |
-| Solid grey circle | A visit still to do this week |
-| Faint stripes | Ticked set row (on grey) |
-| Dashed ring | Warm-up set |
-| Solid ring | Today |
+| Ring of dots with a flag | Trip day |
+| Grey ring of dots | A visit still to do this week |
+| Solid disc of dots | A visit made, or a gym day |
+| Faint grid of dots | Ticked set row (on grey) |
+| Dotted square | Warm-up set |
+| Bold date | Today |
 
 Lists are white cards with a soft shadow on a very pale grey page, never grey blocks: those run together.
-Only the countdown card has an outline (`cardOutline`).
+Only the countdown card has an outline, in dots.
 
 Gradients are for depth only and never show a state. They all run top to bottom, and live in `ExtraColors`
 (`AppTheme.kt`). "Solid black" above is the `ink` gradient, dark grey to near black, except on the picked chip,
 which is flat. Main buttons are `InkButton`.
+
+### Dot matrix and snow
+
+Dots are light, snow, or the outline of something to press or type in, or of the countdown card. Cards and other
+blocks are otherwise smooth and solid, like the casing of a display. Don't put dots behind small text. The exceptions are the pale grid on a ticked set, and calendar dates on a
+disc, which have a rim round the figures.
+
+- There is one square grid for the whole screen. Dots sit `DotPitch` (2.5dp) apart, on whole screen pixels
+  (`dotPitchPx()`), and fill `DOT` (90%) of their space. Both match Doto, whose dots are a tenth of its text size apart,
+  so every heading is 25dp. Any other heading size would leave the grid.
+- `Modifier.onMatrix()` nudges a thing onto the grid. Use `onMatrix(text = true)` on headings, and `dotSpan` for sizes.
+  Titles, dot icons and the countdown therefore ignore the phone's text size setting. All other text follows it.
+- Pictures are a `DotPattern` (`logic/DotPattern.kt`), written as rows of `#`, `o` and `.`, and drawn by `DotIcon` or
+  `DotPicture`. `disc` and `ring` make the circles.
+- Icons for buttons and the menu are dots, 11 by 11, in `DotIcons.kt`. They have two tones, both fading downwards like
+  the dots under a chart's line: `#` is strong and `o` soft. Arrows and ticks are all `#`.
+- Exercise icons are smooth, not dots: the vector files `res/drawable/ic_ex_*`. To add one, put the file there and its
+  word in `ExerciseIcons.kt`. The dot versions in `DotIcons.kt` are not used by any screen.
+- Draw many dots with `dots` or `dotGrid` (`Dots.kt`), which make one call to Android. Compose's `drawPoints` makes one
+  per dot.
+- The app's own icon is the Settings snowflake, copied as circles into `res/drawable/ic_launcher_foreground.xml`.
+- The countdown is a near-black panel in both modes. `DotNumber` draws its 5 by 7 digits, unlit dots included. Its dots
+  are big, each taking three by three places on the grid.
+- Buttons are pills and fields have square corners, both outlined in dots one dot thick. Use `InkButton` for main
+  buttons, `PlainButton` for the rest, `Chips` for choices, and `TextBox`, `SearchField` or `NumberStepper` for fields.
+  Solid ones (main buttons, a picked chip, a ticked set) leave a gap of one dot inside the outline, so it still shows.
+- To outline something new, use `Modifier.wholeDots().dotOutline(...)` (`Dots.kt`). `wholeDots` makes it a whole number
+  of dots in size, so that the dots meet at the corners. Material pads small buttons for touch, and the dots would go
+  round the padding, so make them at least 48dp tall.
+- Cards and other blocks have `AppCorner` corners, set as every theme shape.
+- `DotFont` (Doto, `res/font/`, licence in `licenses/`) is for headings only, always round and at its heaviest.
+  All other text is the phone's monospace font, set in `AppTheme.kt`, the number boxes included.
+- Falling and lying snow are the same dots on the same grid, one plain dot each with no outline, so they are grey in
+  light mode. `Snowfall` drops flakes on Home and Log. They settle on
+  the countdown card or search box (`Modifier.snowLayer`), or fall down the sides, never over what is below. The two
+  share a `SnowBank`, which saves its snow in a `SharedPreferences` file rather than Room.
+- Shaking the phone knocks the snow off (accelerometer, on only while Home or Log is showing). `JOLT` and
+  `FLAKES_PER_SECOND` in `Snow.kt` set how easily, and how fast it builds up.
+- Snow stops when the app is out of sight. If the phone removes animations, nothing falls and the bank shows full.
+- Photos and the lines of charts are left smooth. Moving a chart's points to the grid would misplace them.
 
 ## Database
 

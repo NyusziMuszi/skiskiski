@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +60,7 @@ private fun DrawScope.line(points: List<Offset>, colour: Color) {
     drawPath(path, colour, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** A shadow under the line, darkest where the line is highest and gone by [bottom]. */
+/** Dots under the line, darkest where the line is highest and gone by [bottom]. */
 private fun DrawScope.area(points: List<Offset>, bottom: Float, colour: Color) {
     if (points.size < 2) return
     val path = Path()
@@ -67,8 +68,9 @@ private fun DrawScope.area(points: List<Offset>, bottom: Float, colour: Color) {
     points.forEach { path.lineTo(it.x, it.y) }
     path.lineTo(points.last().x, bottom)
     path.close()
-    val shades = listOf(colour.copy(alpha = 0.32f), colour.copy(alpha = 0f))
-    drawPath(path, Brush.verticalGradient(shades, startY = points.minOf { it.y }, endY = bottom))
+    val shades = listOf(colour.copy(alpha = 0.55f), colour.copy(alpha = 0.05f))
+    val fading = Brush.verticalGradient(shades, startY = points.minOf { it.y }, endY = bottom)
+    clipPath(path) { dotGrid(fading, dotPitchPx(), dotPitchPx() * DOT) }
 }
 
 /** The small line beside an exercise in the Progress list. */

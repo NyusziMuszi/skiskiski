@@ -1,6 +1,5 @@
 package com.eszter.skiskiski.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,17 +19,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.eszter.skiskiski.R
+import com.eszter.skiskiski.logic.disc
+import com.eszter.skiskiski.logic.dotPattern
+import com.eszter.skiskiski.logic.ring
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -42,9 +42,26 @@ import kotlinx.coroutines.launch
 private val monthTitle = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.UK)
 private val spokenDay = DateTimeFormatter.ofPattern("d MMMM", Locale.UK)
 
+/** Stands on top of a circle 11 dots across. */
+private val flag = dotPattern(
+    """
+    .....####..
+    .....#####.
+    .....####..
+    .....#.....
+    .....#.....
+    """,
+)
+private val gymDay = disc(15)
+private val tripDate = flag + ring(11)
+private val tripGymDay = flag + disc(11)
+
 private fun monthOf(day: Long): YearMonth = YearMonth.from(LocalDate.ofEpochDay(day))
 
-/** A swipeable month, Monday first. Gym days are solid peaks, today is in bold, the trip is a striped peak with a flag. */
+/**
+ * A swipeable month, Monday first. Gym days are discs of dots, today is in bold, the trip is a ring
+ * with a flag. A gym day on the trip date is solid like any other, and keeps the flag.
+ */
 @Composable
 fun MonthCalendar(gymDays: Set<Long>, tripDay: Long, today: Long, onDay: (Long) -> Unit) {
     val current = monthOf(today)
@@ -58,18 +75,18 @@ fun MonthCalendar(gymDays: Set<Long>, tripDay: Long, today: Long, onDay: (Long) 
         val month = first.plusMonths(pager.currentPage.toLong())
         val visits = gymDays.count { monthOf(it) == month }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconAction(R.drawable.ic_prev, "Previous month") {
+            IconAction(DotIcons.previous, "Previous month") {
                 scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(month.format(monthTitle), style = MaterialTheme.typography.titleMedium)
+                Text(month.format(monthTitle), Modifier.onMatrix(text = true), style = MaterialTheme.typography.titleLarge)
                 Text(
                     if (visits == 1) "1 visit" else "$visits visits",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconAction(R.drawable.ic_next, "Next month") {
+            IconAction(DotIcons.next, "Next month") {
                 scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
             }
         }
@@ -125,9 +142,6 @@ private fun DayCell(date: LocalDate, gymDays: Set<Long>, tripDay: Long, today: L
     val gym = day in gymDays
     val trip = day == tripDay
     val colors = MaterialTheme.colorScheme
-    // A gym day on the trip date is solid like any other, and keeps the flag.
-    val striped = trip && !gym
-
     val ink = LocalExtraColors.current.ink
     val text = when {
         gym -> colors.onPrimary
@@ -144,36 +158,40 @@ private fun DayCell(date: LocalDate, gymDays: Set<Long>, tripDay: Long, today: L
 
     Box(
         Modifier.size(width = 50.dp, height = 44.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(AppCorner)
             .clickable(enabled = day <= today) { onDay(day) }
             .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.matchParentSize()) {
-            val centre = size.width / 2
-            val base = 37.dp.toPx()
-            // The trip's peak is lower, to leave room for the flag on top.
-            val summit = Offset(centre, if (trip) 11.dp.toPx() else base - centre / PEAK_SLOPE)
-            if (gym) snowPeak(summit, base, centre, ink, colors.onPrimary)
-            if (striped) {
-                val peak = mountainPath(summit, base, centre)
-                clipPath(peak) { boldStripes(colors.onSurface) }
-                // A clear patch, so the date isn't lost in the stripes.
-                drawRoundRect(
-                    colors.background,
-                    topLeft = Offset(centre - 11.dp.toPx(), 21.dp.toPx()),
-                    size = Size(22.dp.toPx(), 14.dp.toPx()),
-                    cornerRadius = CornerRadius(4.dp.toPx()),
-                )
-                drawPath(peak, colors.onSurface, style = Stroke(1.5.dp.toPx()))
-            }
-            if (trip) summitFlag(summit, colors.onSurface)
+        val circle = when {
+            gym && trip -> tripGymDay
+            gym -> gymDay
+            trip -> tripDate
+            else -> null
         }
-        Text(
-            date.dayOfMonth.toString(),
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
-            color = text,
-            style = MaterialTheme.typography.bodyMedium,
+        if (circle != null) DotPicture(circle, if (gym) ink else SolidColor(colors.onSurface))
+        val number = date.dayOfMonth.toString()
+        val style = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = if (gym || trip || day == today) FontWeight.Bold else FontWeight.Normal,
         )
+        // In the middle of the circle, which is lower down when there is a flag on it.
+        Box(Modifier.padding(top = if (trip) dotSpan(flag.height) else 0.dp)) {
+            // A rim round the figures, to keep them clear of the dots behind.
+            val rim = when {
+                gym -> colors.primary
+                trip -> colors.background
+                else -> null
+            }
+            if (rim != null) {
+                val width = with(LocalDensity.current) { 3.dp.toPx() }
+                Text(
+                    number,
+                    Modifier.clearAndSetSemantics {},
+                    color = rim,
+                    style = style.copy(drawStyle = Stroke(width, join = StrokeJoin.Round)),
+                )
+            }
+            Text(number, color = text, style = style)
+        }
     }
 }

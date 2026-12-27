@@ -12,8 +12,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -56,31 +54,29 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SectionLabel("Countdown")
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
+            TextBox(
+                name,
+                {
                     name = it
                     if (it.isNotBlank()) onSave(settings.copy(tripName = it.trim()))
                 },
-                label = { Text("What you're counting down to") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                label = "What you're counting down to",
             )
-            OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+            PlainButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(LocalDate.ofEpochDay(settings.tripDay).format(longDate))
             }
 
             SectionLabel("Gym visits a week")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
+                PlainButton(
                     onClick = { onSave(settings.copy(weeklyGoal = settings.weeklyGoal - 1)) },
                     enabled = settings.weeklyGoal > 1,
-                ) { Text("−", style = MaterialTheme.typography.headlineSmall) }
-                Text(settings.weeklyGoal.toString(), style = MaterialTheme.typography.headlineSmall)
-                OutlinedButton(
+                ) { Text("−", Modifier.onMatrix(text = true), style = MaterialTheme.typography.headlineSmall) }
+                Text(settings.weeklyGoal.toString(), Modifier.onMatrix(text = true), style = MaterialTheme.typography.headlineSmall)
+                PlainButton(
                     onClick = { onSave(settings.copy(weeklyGoal = settings.weeklyGoal + 1)) },
                     enabled = settings.weeklyGoal < 7,
-                ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
+                ) { Text("+", Modifier.onMatrix(text = true), style = MaterialTheme.typography.headlineSmall) }
             }
 
             SectionLabel("Your data")
@@ -88,10 +84,10 @@ fun SettingsScreen(
                 "It lives only on this phone, and uninstalling the app deletes it. Save a backup now and then.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+            PlainButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
                 Text("Import from Hevy or a backup")
             }
-            OutlinedButton(onClick = onBackUp, modifier = Modifier.fillMaxWidth()) {
+            PlainButton(onClick = onBackUp, modifier = Modifier.fillMaxWidth()) {
                 Text("Save a backup")
             }
             message?.let { Text(it) }

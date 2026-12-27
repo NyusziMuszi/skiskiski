@@ -15,12 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,15 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.eszter.skiskiski.R
 import com.eszter.skiskiski.data.CardioExtra
 import com.eszter.skiskiski.data.Exercise
 import com.eszter.skiskiski.data.ExerciseType
@@ -137,7 +133,7 @@ private fun Captioned(caption: String, colour: Color, modifier: Modifier = Modif
 @Composable
 private fun Labelled(label: String, colour: Color, field: @Composable (Modifier) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.width(64.dp), colour, style = MaterialTheme.typography.labelLarge)
+        Text(label, Modifier.width(72.dp), colour, style = MaterialTheme.typography.labelLarge)
         field(Modifier.weight(1f))
     }
 }
@@ -227,10 +223,12 @@ fun ExerciseScreen(
 
     fun step(text: String, by: Double): String = formatNumber(maxOf((text.number() ?: 0.0) + by, 0.0))
 
+    // An odd number of dots, like the tick itself, so that the tick is in the middle.
+    val tickSize = dotSpan(19)
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(exercise.name, onBack) {
-            IconAction(R.drawable.ic_progress, "Progress chart", onChart)
-            IconAction(R.drawable.ic_edit, "Edit exercise", onEdit)
+            IconAction(DotIcons.progress, "Progress chart", onChart)
+            IconAction(DotIcons.edit, "Edit exercise", onEdit)
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -240,7 +238,7 @@ fun ExerciseScreen(
                 // Inverted, so it isn't missed: these sets won't count as today's.
                 Text(
                     "Logging for ${relativeDay(day, today)}",
-                    Modifier.clip(CircleShape).background(extras.ink)
+                    Modifier.clip(AppCorner).background(extras.ink)
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.titleMedium,
@@ -262,7 +260,7 @@ fun ExerciseScreen(
                     Text(if (cardio) "minutes" else "kg", Modifier.weight(1f), colour, textAlign = TextAlign.Center, style = style)
                 }
                 Text(if (cardio) "level" else "reps", Modifier.weight(1f), colour, textAlign = TextAlign.Center, style = style)
-                Spacer(Modifier.width(48.dp))
+                Spacer(Modifier.width(tickSize))
             }
 
             // Warm-ups show as "W" and don't use up a set number.
@@ -271,13 +269,13 @@ fun ExerciseScreen(
                 val values = shown(row)
                 val ticked = row.done != null
                 val label = if (values.warmup) "W" else (++workingSets).toString()
-                // Darker on a ticked row, so the captions stand out from its stripes.
+                // Darker on a ticked row, so the captions stand out from its dots.
                 val captionColour =
                     if (ticked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    Modifier.fillMaxWidth().clip(AppCorner)
                         .then(
-                            if (ticked) Modifier.background(extras.ticked).faintStripes(MaterialTheme.colorScheme.onSurface)
+                            if (ticked) Modifier.background(extras.ticked).faintDots(MaterialTheme.colorScheme.onSurface)
                             else Modifier,
                         )
                         .padding(4.dp),
@@ -290,19 +288,18 @@ fun ExerciseScreen(
                         if (sided) Text("", style = MaterialTheme.typography.labelLarge)
                         Box(Modifier.height(StepperHeight), contentAlignment = Alignment.Center) {
                             Box(
-                                // Filled in on a ticked row, to keep the stripes away from the number.
-                                Modifier.size(32.dp).clip(CircleShape)
+                                // Filled in on a ticked row, to keep the dots away from the number.
+                                Modifier.onMatrix().size(dotSpan(dottedSquare.width)).clip(AppCorner)
                                     .then(if (ticked) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
-                                    .then(
-                                        if (values.warmup) Modifier.dashedRing(MaterialTheme.colorScheme.onSurface)
-                                        else Modifier,
-                                    )
                                     .clickable(enabled = !cardio) { change(row, values.copy(warmup = !values.warmup)) }
                                     .semantics {
                                         contentDescription = if (values.warmup) "Warm-up set" else "Set $label"
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
+                                if (values.warmup) {
+                                    DotPicture(dottedSquare, SolidColor(MaterialTheme.colorScheme.onSurface))
+                                }
                                 Text(
                                     label,
                                     style = MaterialTheme.typography.titleMedium,
@@ -403,25 +400,41 @@ fun ExerciseScreen(
                         checked = ticked,
                         onCheckedChange = { toggle(row) },
                         enabled = ticked || values.complete(exercise),
-                        modifier = Modifier.size(48.dp)
-                            .then(if (ticked) Modifier.background(extras.ink, CircleShape) else Modifier),
+                        shape = CircleShape,
+                        border = null,
+                        modifier = Modifier.size(tickSize).wholeDots()
+                            // Keeps the row's dots out of the gap inside the outline.
+                            .then(
+                                if (ticked) Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                                else Modifier,
+                            )
+                            .dotOutline(
+                                when {
+                                    ticked -> extras.ink
+                                    values.complete(exercise) -> SolidColor(MaterialTheme.colorScheme.outline)
+                                    else -> SolidColor(MaterialTheme.colorScheme.outlineVariant)
+                                },
+                                pill = true,
+                                fill = if (ticked) extras.ink else null,
+                                how = DotFill.INSET,
+                            ),
                         colors = IconButtonDefaults.outlinedIconToggleButtonColors(
                             contentColor = MaterialTheme.colorScheme.primary,
                             checkedContainerColor = Color.Transparent,
                             checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                     ) {
-                        Icon(
-                            painterResource(R.drawable.ic_check),
-                            contentDescription = if (ticked) "Saved. Tap to undo" else "Save set",
+                        DotIcon(
+                            DotIcons.check,
+                            description = if (ticked) "Saved. Tap to undo" else "Save set",
                         )
                     }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { rowCount = rows.size + 1 }) { Text("Add set") }
-                OutlinedButton(
+                PlainButton(onClick = { rowCount = rows.size + 1 }) { Text("Add set") }
+                PlainButton(
                     onClick = {
                         edits.remove(rows.size)
                         rowCount = rows.size - 1

@@ -2,13 +2,26 @@ package com.eszter.skiskiski.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
+import com.eszter.skiskiski.R
 
 /** Greys and gradients Material has no slot for. Every gradient runs top to bottom, lit from above. */
 data class ExtraColors(
@@ -30,9 +43,14 @@ data class ExtraColors(
     val ticked: Brush,
     /** A visit still to do. */
     val waiting: Brush,
-    /** The countdown, ending in [heroEnd] so the photo below can fade in from the same grey. */
-    val hero: Brush,
-    val heroEnd: Color,
+    /** Lying and falling snow. Grey in light mode, as white would vanish on the pale page. */
+    val snow: Color,
+    /** The countdown's display panel, near black in both modes. The photo below fades in from it. */
+    val panel: Color = Color(0xFF0E0E0E),
+    /** Lit dots and words on the [panel]. */
+    val onPanel: Color = Color(0xFFF2F2F2),
+    /** Dots on the [panel] that are not lit. */
+    val panelUnlit: Color = Color(0xFF2A2A2A),
 )
 
 private fun fade(top: Long, bottom: Long) = Brush.verticalGradient(listOf(Color(top), Color(bottom)))
@@ -49,9 +67,8 @@ private val lightExtras = ExtraColors(
     cardEdge = fade(0xFFBEBEBE, 0xFF868686),
     raised = fade(0xFFFFFFFF, 0xFFE6E6E6),
     ticked = fade(0xFFEEEEEE, 0xFFD2D2D2),
-    waiting = fade(0xFFDADADA, 0xFFB4B4B4),
-    hero = fade(0xFFFFFFFF, 0xFFD2D2D2),
-    heroEnd = Color(0xFFD2D2D2),
+    waiting = fade(0xFFB0B0B0, 0xFF8C8C8C),
+    snow = Color(0xFF9C9C9C),
 )
 
 private val darkExtras = ExtraColors(
@@ -66,9 +83,8 @@ private val darkExtras = ExtraColors(
     cardEdge = fade(0xFF7C7C7C, 0xFF525252),
     raised = fade(0xFF3E3E3E, 0xFF2A2A2A),
     ticked = fade(0xFF464646, 0xFF2E2E2E),
-    waiting = fade(0xFF5C5C5C, 0xFF444444),
-    hero = fade(0xFF4A4A4A, 0xFF2A2A2A),
-    heroEnd = Color(0xFF2A2A2A),
+    waiting = fade(0xFF767676, 0xFF5C5C5C),
+    snow = Color(0xFFEDEDED),
 )
 
 val LocalExtraColors = staticCompositionLocalOf { lightExtras }
@@ -151,6 +167,58 @@ private val dark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF2A2A2A),
 )
 
+/** Doto with round dots at its heaviest, whatever weight is asked for: its thin ones vanish. */
+@OptIn(ExperimentalTextApi::class)
+private fun dotFont(weight: FontWeight) = Font(
+    R.font.doto,
+    weight,
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(FontWeight.Black.weight),
+        FontVariation.Setting("ROND", 100f),
+    ),
+)
+
+/** For headings. All other text is monospace, which is easier to read when small. */
+val DotFont = FontFamily(dotFont(FontWeight.Normal), dotFont(FontWeight.Medium), dotFont(FontWeight.Bold))
+
+/** All headings are one size: the one that puts the font's dots on the app's grid (see [DotPitch]). */
+private fun headingStyle(density: Density) = with(density) {
+    TextStyle(
+        fontFamily = DotFont,
+        fontSize = (dotPitchPx() * 10).toSp(),
+        lineHeight = (dotPitchPx() * 11).toSp(),
+        letterSpacing = 0.sp,
+    )
+}
+
+private fun type(heading: TextStyle) = Typography().run {
+    copy(
+        displayLarge = heading,
+        displayMedium = heading,
+        displaySmall = heading,
+        headlineLarge = heading,
+        headlineMedium = heading,
+        headlineSmall = heading,
+        titleLarge = heading,
+        titleMedium = titleMedium.copy(fontFamily = FontFamily.Monospace),
+        titleSmall = titleSmall.copy(fontFamily = FontFamily.Monospace),
+        bodyLarge = bodyLarge.copy(fontFamily = FontFamily.Monospace),
+        bodyMedium = bodyMedium.copy(fontFamily = FontFamily.Monospace),
+        bodySmall = bodySmall.copy(fontFamily = FontFamily.Monospace),
+        labelLarge = labelLarge.copy(fontFamily = FontFamily.Monospace),
+        labelMedium = labelMedium.copy(fontFamily = FontFamily.Monospace),
+        labelSmall = labelSmall.copy(fontFamily = FontFamily.Monospace),
+    )
+}
+
+private val shapes = Shapes(
+    extraSmall = AppCorner,
+    small = AppCorner,
+    medium = AppCorner,
+    large = AppCorner,
+    extraLarge = AppCorner,
+)
+
 /**
  * Follows the phone's light/dark setting. Greys only: the phone is usually in greyscale, so states
  * are told apart by shape and pattern (see Patterns.kt), never by colour.
@@ -158,7 +226,13 @@ private val dark = darkColorScheme(
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     val isDark = isSystemInDarkTheme()
+    val density = LocalDensity.current
     CompositionLocalProvider(LocalExtraColors provides if (isDark) darkExtras else lightExtras) {
-        MaterialTheme(colorScheme = if (isDark) dark else light, content = content)
+        MaterialTheme(
+            colorScheme = if (isDark) dark else light,
+            shapes = shapes,
+            typography = remember(density) { type(headingStyle(density)) },
+            content = content,
+        )
     }
 }

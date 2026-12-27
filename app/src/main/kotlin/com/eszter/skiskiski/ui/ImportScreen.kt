@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,13 +33,13 @@ import com.eszter.skiskiski.logic.ParsedFile
 import com.eszter.skiskiski.logic.buildImport
 import com.eszter.skiskiski.logic.parseWorkoutCsv
 import com.eszter.skiskiski.logic.suggestMatch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val shortDate = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
 
@@ -106,7 +105,7 @@ fun ImportScreen(
                 )
             }
             item {
-                OutlinedButton(
+                PlainButton(
                     onClick = { picker.launch(arrayOf("*/*")) },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),

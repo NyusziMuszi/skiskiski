@@ -8,9 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -27,8 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.dp
+import com.eszter.skiskiski.logic.DotPattern
 import com.eszter.skiskiski.logic.Range
 import com.eszter.skiskiski.logic.writeBackupCsv
 import com.eszter.skiskiski.ui.AppTheme
@@ -36,12 +32,12 @@ import com.eszter.skiskiski.ui.BottomMenu
 import com.eszter.skiskiski.ui.BottomMenuItem
 import com.eszter.skiskiski.ui.ChartScreen
 import com.eszter.skiskiski.ui.DayScreen
+import com.eszter.skiskiski.ui.DotIcons
 import com.eszter.skiskiski.ui.EditExerciseScreen
 import com.eszter.skiskiski.ui.ExerciseScreen
 import com.eszter.skiskiski.ui.HomeScreen
 import com.eszter.skiskiski.ui.ImportScreen
 import com.eszter.skiskiski.ui.LogScreen
-import com.eszter.skiskiski.ui.MenuSlope
 import com.eszter.skiskiski.ui.ProgressScreen
 import com.eszter.skiskiski.ui.ReorderScreen
 import com.eszter.skiskiski.ui.SettingsScreen
@@ -51,10 +47,10 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-private enum class Tab(val label: String, val icon: Int) {
-    Home("Home", R.drawable.ic_home),
-    Log("Log", R.drawable.ic_log),
-    Progress("Progress", R.drawable.ic_progress),
+private enum class Tab(val label: String, val icon: DotPattern) {
+    Home("Home", DotIcons.home),
+    Log("Log", DotIcons.log),
+    Progress("Progress", DotIcons.progress),
 }
 
 /** In a route, "whatever today is" rather than a date. */
@@ -152,16 +148,7 @@ class MainActivity : ComponentActivity() {
                 }
             },
         ) { bars ->
-            // Under the top of the menu, so the screen shows above its slope.
-            val overlap = if (stack.isEmpty()) MenuSlope else 0.dp
-            val direction = LocalLayoutDirection.current
-            val padding = PaddingValues(
-                start = bars.calculateStartPadding(direction),
-                top = bars.calculateTopPadding(),
-                end = bars.calculateEndPadding(direction),
-                bottom = (bars.calculateBottomPadding() - overlap).coerceAtLeast(0.dp),
-            )
-            Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
+            Box(Modifier.padding(bars).consumeWindowInsets(bars).imePadding()) {
                 // Wait for the database, so nothing flashes up as empty.
                 val exercises = exercisesOrNull ?: return@Box
                 val sets = setsOrNull ?: return@Box

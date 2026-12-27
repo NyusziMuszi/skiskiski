@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,14 +93,11 @@ fun EditExerciseScreen(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Name") },
-                singleLine = true,
-                isError = taken,
-                supportingText = if (taken) ({ Text("There's already one with this name") }) else null,
-                modifier = Modifier.fillMaxWidth(),
+            TextBox(
+                name,
+                { name = it },
+                label = "Name",
+                error = if (taken) "There's already one with this name" else null,
             )
             SectionLabel("Type")
             Chips(ExerciseType.entries, type, { typeLabels.getValue(it) }) { type = it }
@@ -148,12 +143,12 @@ fun EditExerciseScreen(
 @Composable
 private fun Counter(value: Int, range: IntRange, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = { onChange(value - 1) }, enabled = value > range.first) {
-            Text("−", style = MaterialTheme.typography.headlineSmall)
+        PlainButton(onClick = { onChange(value - 1) }, enabled = value > range.first) {
+            Text("−", Modifier.onMatrix(text = true), style = MaterialTheme.typography.headlineSmall)
         }
-        Text(value.toString(), style = MaterialTheme.typography.headlineSmall)
-        OutlinedButton(onClick = { onChange(value + 1) }, enabled = value < range.last) {
-            Text("+", style = MaterialTheme.typography.headlineSmall)
+        Text(value.toString(), Modifier.onMatrix(text = true), style = MaterialTheme.typography.headlineSmall)
+        PlainButton(onClick = { onChange(value + 1) }, enabled = value < range.last) {
+            Text("+", Modifier.onMatrix(text = true), style = MaterialTheme.typography.headlineSmall)
         }
     }
 }
