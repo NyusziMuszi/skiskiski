@@ -23,7 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.eszter.skiskiski.data.Exercise
+import com.eszter.skiskiski.data.ExerciseGroup
 import com.eszter.skiskiski.data.SetEntry
+import com.eszter.skiskiski.data.group
 import com.eszter.skiskiski.logic.previousVisit
 import com.eszter.skiskiski.logic.relativeDay
 import com.eszter.skiskiski.logic.setSummary
@@ -48,11 +50,10 @@ fun LogScreen(
     val (done, toDo) = visible.partition { exercise ->
         byExercise[exercise.id].orEmpty().any { it.day == day }
     }
-    val (usual, sometimes) = toDo.partition { it.usual }
     val listState = rememberLazyListState()
     val snow = rememberSnowBank("search", seed = 2)
 
-    fun LazyListScope.group(title: String, list: List<Exercise>, isDone: Boolean = false) {
+    fun LazyListScope.section(title: String, list: List<Exercise>, isDone: Boolean = false) {
         if (list.isEmpty()) return
         // Stays under the search box while its group scrolls. Filled in, so cards pass behind it.
         stickyHeader(key = title) {
@@ -110,9 +111,10 @@ fun LogScreen(
                         )
                     }
                 }
-                group("Usual", usual)
-                group("Sometimes", sometimes)
-                group(if (day == today) "Done today" else "Done that day", done, isDone = true)
+                ExerciseGroup.entries.forEach { group ->
+                    section(group.title, toDo.filter { it.group == group })
+                }
+                section(if (day == today) "Done today" else "Done that day", done, isDone = true)
                 item(key = "add") {
                     PlainButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                         Text("Add exercise")

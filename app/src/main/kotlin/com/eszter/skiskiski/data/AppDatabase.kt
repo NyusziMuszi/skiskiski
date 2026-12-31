@@ -11,6 +11,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.RenameColumn
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
@@ -30,8 +31,8 @@ data class Exercise(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val type: ExerciseType,
-    /** Listed under "Usual" rather than "Sometimes". */
-    val usual: Boolean,
+    /** Listed under "Free weight" rather than "Machine". Cardio has its own list whatever this says. */
+    val freeWeight: Boolean,
     val position: Int,
     /** Used until there is history to copy. */
     val defaultSets: Int,
@@ -44,6 +45,16 @@ data class Exercise(
     /** Always NONE unless the type is CARDIO. */
     @ColumnInfo(defaultValue = "NONE") val extra: CardioExtra = CardioExtra.NONE,
 )
+
+/** The Log's lists, in the order shown. Not stored: see [group]. */
+enum class ExerciseGroup(val title: String) { CARDIO("Cardio"), MACHINE("Machine"), FREE_WEIGHT("Free weight") }
+
+val Exercise.group: ExerciseGroup
+    get() = when {
+        type == ExerciseType.CARDIO -> ExerciseGroup.CARDIO
+        freeWeight -> ExerciseGroup.FREE_WEIGHT
+        else -> ExerciseGroup.MACHINE
+    }
 
 /** One saved set. Any day with at least one of these counts as a gym day. */
 @Entity(
@@ -84,7 +95,7 @@ data class AppSettings(
 
 @Dao
 interface GymDao {
-    @Query("SELECT * FROM exercise ORDER BY usual DESC, position, id")
+    @Query("SELECT * FROM exercise ORDER BY position, id")
     fun observeExercises(): Flow<List<Exercise>>
 
     @Query("SELECT COUNT(*) FROM exercise")
@@ -152,14 +163,49 @@ class TurnOnLungeSides : AutoMigrationSpec {
     }
 }
 
+/** Version 5 replaced the Usual and Sometimes lists with Cardio, Machine and Free weight. */
+@RenameColumn(tableName = "exercise", fromColumnName = "usual", toColumnName = "freeWeight")
+class SortIntoGroups : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        // The renamed column still holds the old "usual" flag. Keeps those at the top of the new lists.
+        db.execSQL("UPDATE exercise SET position = position + 10000 WHERE freeWeight = 0")
+        db.execSQL(
+            "UPDATE exercise SET freeWeight = (" +
+                "name COLLATE NOCASE IN ('Deadlift', 'Overhead press', 'Bench press', 'Squat', " +
+                "'Lateral raise with lunge', 'Hanging knee raise') " +
+                "OR name LIKE '%(barbell)%' OR name LIKE '%(dumbbell)%' OR name LIKE '%(kettlebell)%')",
+        )
+    }
+}
+
+/** Version 6 changed no tables. It tidies up two exercises that came from a Hevy import. */
+class MergeLunges : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        val lunge = "(SELECT id FROM exercise WHERE name = 'Lunge (Dumbbell)' COLLATE NOCASE)"
+        val target = "(SELECT MIN(id) FROM exercise WHERE name = 'Lateral raise with lunge' COLLATE NOCASE)"
+        // On a day with both, the lunge sets are numbered after the others.
+        db.execSQL(
+            "UPDATE set_entry SET setNumber = setNumber + COALESCE((SELECT MAX(other.setNumber) " +
+                "FROM set_entry AS other WHERE other.exerciseId = $target AND other.day = set_entry.day), 0) " +
+                "WHERE exerciseId IN $lunge",
+        )
+        db.execSQL("UPDATE set_entry SET exerciseId = $target WHERE exerciseId IN $lunge AND $target IS NOT NULL")
+        db.execSQL("DELETE FROM exercise WHERE id IN $lunge AND $target IS NOT NULL")
+        // Hidden, not deleted: its sets still count as gym days.
+        db.execSQL("UPDATE exercise SET hidden = 1 WHERE name COLLATE NOCASE IN ('Warm up', 'Warm-up', 'Warmup')")
+    }
+}
+
 /** When a table is added or changed, raise [version] and add an auto-migration. */
 @Database(
     entities = [Exercise::class, SetEntry::class, AppSettings::class],
-    version = 4,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3, spec = AddCardioExtras::class),
         AutoMigration(from = 3, to = 4, spec = TurnOnLungeSides::class),
+        AutoMigration(from = 4, to = 5, spec = SortIntoGroups::class),
+        AutoMigration(from = 5, to = 6, spec = MergeLunges::class),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {

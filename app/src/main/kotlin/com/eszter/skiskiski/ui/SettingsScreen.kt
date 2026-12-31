@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.eszter.skiskiski.data.AppSettings
 import com.eszter.skiskiski.data.Exercise
+import com.eszter.skiskiski.data.group
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -93,8 +94,8 @@ fun SettingsScreen(
             message?.let { Text(it) }
 
             SectionLabel("Exercises")
-            exercises.forEach { exercise ->
-                val where = if (exercise.hidden) "Hidden" else if (exercise.usual) "Usual" else "Sometimes"
+            exercises.sortedBy { it.group }.forEach { exercise ->
+                val where = if (exercise.hidden) "Hidden" else exercise.group.title
                 ListCard(exercise.name, where, { onExercise(exercise.id) }, exerciseIcon(exercise))
             }
         }

@@ -21,9 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.eszter.skiskiski.data.CardioExtra
 import com.eszter.skiskiski.data.Exercise
+import com.eszter.skiskiski.data.ExerciseGroup
 import com.eszter.skiskiski.data.ExerciseType
 import com.eszter.skiskiski.data.HEAVY_MACHINE_STEP
 import com.eszter.skiskiski.data.MACHINE_STEP
+import com.eszter.skiskiski.data.group
 import com.eszter.skiskiski.logic.formatNumber
 
 private val typeLabels = mapOf(
@@ -52,7 +54,7 @@ fun EditExerciseScreen(
 ) {
     var name by remember { mutableStateOf(exercise?.name.orEmpty()) }
     var type by remember { mutableStateOf(exercise?.type ?: ExerciseType.WEIGHT) }
-    var usual by remember { mutableStateOf(exercise?.usual ?: false) }
+    var freeWeight by remember { mutableStateOf(exercise?.freeWeight ?: false) }
     var sets by remember { mutableStateOf(exercise?.defaultSets ?: 3) }
     var reps by remember { mutableStateOf(exercise?.defaultReps ?: 10) }
     var step by remember { mutableStateOf(exercise?.stepKg ?: MACHINE_STEP) }
@@ -68,7 +70,7 @@ fun EditExerciseScreen(
             id = exercise?.id ?: 0,
             name = name.trim(),
             type = type,
-            usual = usual,
+            freeWeight = freeWeight,
             position = exercises.find { it.id == exercise?.id }?.position ?: 0,
             defaultSets = if (type == ExerciseType.CARDIO) 1 else sets,
             defaultReps = reps,
@@ -79,8 +81,8 @@ fun EditExerciseScreen(
         )
         when {
             exercise == null -> onAdd(edited)
-            // Moving between Usual and Sometimes puts it at the end of the other list.
-            usual != exercise.usual ->
+            // Changing list puts it at the end of the new one.
+            edited.group != exercise.group ->
                 onUpdate(listOf(edited.copy(position = exercises.maxOf { it.position } + 1)))
             else -> onUpdate(listOf(edited))
         }
@@ -101,8 +103,13 @@ fun EditExerciseScreen(
             )
             SectionLabel("Type")
             Chips(ExerciseType.entries, type, { typeLabels.getValue(it) }) { type = it }
-            SectionLabel("List")
-            Chips(listOf(true, false), usual, { if (it) "Usual" else "Sometimes" }) { usual = it }
+            // Cardio has its own list, so there is nothing to choose.
+            if (type != ExerciseType.CARDIO) {
+                SectionLabel("List")
+                Chips(listOf(false, true), freeWeight, {
+                    (if (it) ExerciseGroup.FREE_WEIGHT else ExerciseGroup.MACHINE).title
+                }) { freeWeight = it }
+            }
 
             if (type == ExerciseType.CARDIO) {
                 SectionLabel("Log as well as minutes and level")

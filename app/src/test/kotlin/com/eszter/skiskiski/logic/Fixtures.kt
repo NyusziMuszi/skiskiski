@@ -51,7 +51,7 @@ fun exercise(
         id = id,
         name = name,
         type = type,
-        usual = true,
+        freeWeight = false,
         position = 0,
         defaultSets = if (type == ExerciseType.CARDIO) 1 else 3,
         defaultReps = 5,

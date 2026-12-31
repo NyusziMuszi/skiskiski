@@ -38,12 +38,12 @@ All under `app/src/main/kotlin/com/eszter/skiskiski/`.
 | `logic/Prefill.kt` | Last visit's sets become today's rows. A changed weight carries to matching sets |
 | `logic/Attendance.kt` | Gym days, week count, visits left before the trip, how well the skier does (last 7 days, not Monday to Sunday) |
 | `logic/Trends.kt` | One chart point per visit, ranges, "+5 kg since October". Warm-ups left out |
-| `logic/Reorder.kt` | Moving an exercise up or down, including between Usual and Sometimes |
+| `logic/Reorder.kt` | Moving an exercise up or down within its list |
 | `logic/Format.kt` | Numbers, set summaries, "Yesterday" / "Tuesday" / "15 Dec" |
 | `logic/WorkoutCsv.kt` | Reads Hevy exports and backups, writes backups |
 | `logic/ImportPlan.kt` | Matches imported names to exercises, builds what to save |
 | `logic/SnowPile.kt` | Snow heaping up on a ledge, column by column, and being shaken off |
-| `ui/` | One file per screen, plus `MonthCalendar`, `TrendChart`, `Skier` (the countdown photo), `Components`, `ExerciseIcons`, `AppTheme`, `Dots` (the shared dot drawing and the countdown number), `DotIcons` (icons for buttons and the menu), `Snow` (falling, lying and shaken off), `Patterns` (dot grids) |
+| `ui/` | One file per screen, plus `MonthCalendar`, `TrendChart`, `Skier` (the countdown photo), `Components`, `ExerciseIcons`, `AppTheme`, `Dots` (the shared dot drawing), `SegmentNumber` (the countdown number), `DotIcons` (icons for buttons and the menu), `Snow` (falling, lying and shaken off), `Patterns` (dot grids) |
 
 `logic/` is plain Kotlin with no Android code, so it is unit-tested directly.
 
@@ -89,8 +89,8 @@ disc, which have a rim round the figures.
 - Draw many dots with `dots` or `dotGrid` (`Dots.kt`), which make one call to Android. Compose's `drawPoints` makes one
   per dot.
 - The app's own icon is the Settings snowflake, copied as circles into `res/drawable/ic_launcher_foreground.xml`.
-- The countdown is a near-black panel in both modes. `DotNumber` draws its 5 by 7 digits, unlit dots included. Its dots
-  are big, each taking three by three places on the grid.
+- The countdown is a near-black panel in both modes. Its number is not dots: `SegmentNumber` draws it smooth and
+  slanted, like a seven-segment LED display, with the unlit segments and decimal points showing faintly.
 - Buttons are pills and fields have square corners, both outlined in dots one dot thick. Use `InkButton` for main
   buttons, `PlainButton` for the rest, `Chips` for choices, and `TextBox`, `SearchField` or `NumberStepper` for fields.
   Solid ones (main buttons, a picked chip, a ticked set) leave a gap of one dot inside the outline, so it still shows.
@@ -111,7 +111,8 @@ disc, which have a rim round the figures.
 
 ## Database
 
-Version 4 (v4 changed no tables, it only turned `perSide` on for Lateral raise with lunge. v3 added `exercise.extra`, `set_entry.calories` and `set_entry.floors`: a cardio exercise can log
+Version 6 (v6 changed no tables, it merged Lunge (Dumbbell) into Lateral raise with lunge and hid Warm up. v5 replaced `exercise.usual` with `exercise.freeWeight`. The lists are Cardio (from the type), Machine and
+Free weight. v4 changed no tables, it only turned `perSide` on for Lateral raise with lunge. v3 added `exercise.extra`, `set_entry.calories` and `set_entry.floors`: a cardio exercise can log
 one of the two as a third, optional number, never pre-filled. v2 added `exercise.perSide` and `set_entry.repsRight`, for exercises done per leg or arm: `reps` is
 then the left side). When a table changes, raise the version and add an auto-migration in `AppDatabase.kt`,
 or the app will crash on the phone's existing data. Room writes each version's layout to

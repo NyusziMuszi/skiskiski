@@ -29,10 +29,17 @@ private val iconWords = listOf(
     "leg extension" to R.drawable.ic_ex_leg_extension,
     "calf" to R.drawable.ic_ex_calf_raise,
     "rowing" to R.drawable.ic_ex_rowing,
-    "abduction" to R.drawable.ic_ex_abduction,
-    "adduction" to R.drawable.ic_ex_adduction,
+    "hip thrust" to R.drawable.ic_ex_hip_thrust,
+    "standing abduct" to R.drawable.ic_ex_standing_abduction,
+    "standing hip abduct" to R.drawable.ic_ex_standing_abduction,
+    "abduct" to R.drawable.ic_ex_abduction,
+    "adduct" to R.drawable.ic_ex_adduction,
+    "bent over row" to R.drawable.ic_ex_bent_over_row,
+    "bent-over row" to R.drawable.ic_ex_bent_over_row,
+    "barbell row" to R.drawable.ic_ex_bent_over_row,
     "lateral raise" to R.drawable.ic_ex_lateral_raise,
     "squat" to R.drawable.ic_ex_squat,
+    "booty builder" to R.drawable.ic_ex_hip_thrust,
 )
 
 /** Picked from the name, so nothing extra is stored. Unknown names get a heartbeat or a dumbbell. */

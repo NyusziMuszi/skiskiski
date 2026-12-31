@@ -95,7 +95,7 @@ private fun Countdown(days: Set<Long>, settings: AppSettings, today: Long, snow:
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             if (toGo > 0) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DotNumber(toGo.toString(), extras.onPanel, extras.panelUnlit, Modifier.align(Alignment.Bottom))
+                    SegmentNumber(toGo.toString(), extras.onPanel, extras.panelUnlit, Modifier.align(Alignment.Bottom))
                     Text(
                         "${if (toGo == 1L) "day" else "days"} to ${settings.tripName}",
                         Modifier.align(Alignment.Bottom).onMatrix(text = true),

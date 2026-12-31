@@ -29,10 +29,13 @@ private val aliases = mapOf(
     "triceps rope pushdown" to "triceps rope pulldown",
     "rope pushdown" to "triceps rope pulldown",
     "lateral raise" to "lateral raise with lunge",
+    "lunge" to "lateral raise with lunge",
 )
 
 /** The 5-rep lifts here are barbell ones, so a dumbbell version is a different exercise. */
 private val barbellOnly = setOf("deadlift", "bench press", "overhead press")
+
+private val freeWeightEquipment = listOf("barbell", "dumbbell", "kettlebell")
 
 private fun plain(name: String): String =
     name.lowercase()
@@ -62,7 +65,9 @@ private fun newExercise(name: String, sets: List<ImportedSet>): Exercise {
     return Exercise(
         name = name,
         type = type,
-        usual = sets.firstNotNullOfOrNull { it.usual } ?: false,
+        // Hevy names carry the equipment, e.g. "Curl (Dumbbell)".
+        freeWeight = sets.firstNotNullOfOrNull { it.freeWeight }
+            ?: freeWeightEquipment.any { "($it)" in name.lowercase() },
         perSide = sets.firstNotNullOfOrNull { it.perSide } ?: false,
         extra = sets.firstNotNullOfOrNull { it.extra } ?: CardioExtra.NONE,
         position = 0,

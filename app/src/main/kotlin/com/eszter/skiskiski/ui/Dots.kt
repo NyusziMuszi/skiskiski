@@ -14,7 +14,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -226,39 +225,4 @@ fun DotIcon(
     val strong = remember(tint) { fading(tint, top = 1f, bottom = 0.8f) }
     val soft = remember(tint) { fading(tint, top = 0.6f, bottom = 0.35f) }
     DotPicture(pattern, strong, modifier.then(spoken), soft)
-}
-
-/** 0 to 9, each five dots wide and seven tall. # is lit. */
-private val digits = listOf(
-    ".###. #...# #..## #.#.# ##..# #...# .###.",
-    "..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.",
-    ".###. #...# ....# ...#. ..#.. .#... #####",
-    "##### ...#. ..#.. ...#. ....# #...# .###.",
-    "...#. ..##. .#.#. #..#. ##### ...#. ...#.",
-    "##### #.... ####. ....# ....# #...# .###.",
-    "..##. .#... #.... ####. #...# #...# .###.",
-    "##### ....# ...#. ..#.. .#... .#... .#...",
-    ".###. #...# #...# .###. #...# #...# .###.",
-    ".###. #...# #...# .#### ....# ...#. .##..",
-).map { DotPattern(it.split(" ")) }
-
-/**
- * A whole number on a dot display, the dots not in use showing faintly. Its dots are big, each taking
- * three by three places on the grid.
- */
-@Composable
-fun DotNumber(number: String, lit: Color, unlit: Color, modifier: Modifier = Modifier) {
-    // Each digit, and a column between digits.
-    val columns = number.length * 6 - 1
-    Canvas(
-        modifier.onMatrix().size(dotSpan(columns * 3), dotSpan(7 * 3)).semantics { contentDescription = number },
-    ) {
-        val step = dotPitchPx() * 3
-        fun all(lit: Boolean) = number.flatMapIndexed { place, digit ->
-            val pattern = digits[digit.digitToInt()]
-            centres(pattern, step, left = place * 6 * step) { column, row -> pattern.lit(column, row) == lit }
-        }
-        dots(SolidColor(unlit), all(lit = false), step * DOT)
-        dots(SolidColor(lit), all(lit = true), step * DOT)
-    }
 }

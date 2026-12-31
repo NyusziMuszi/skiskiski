@@ -15,7 +15,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** A set read from a file. [type] and [usual] are only in this app's own backups. */
+/** A set read from a file. [type] and [freeWeight] are only in this app's own backups. */
 data class ImportedSet(
     val exerciseName: String,
     val day: Long,
@@ -29,7 +29,7 @@ data class ImportedSet(
     val warmup: Boolean,
     val setKey: String,
     val type: ExerciseType? = null,
-    val usual: Boolean? = null,
+    val freeWeight: Boolean? = null,
     val perSide: Boolean? = null,
     val calories: Int? = null,
     val floors: Int? = null,
@@ -168,7 +168,7 @@ fun parseWorkoutCsv(text: String, zone: ZoneId): ParsedFile {
             warmup = cell("set_type").equals("warmup", ignoreCase = true),
             setKey = key,
             type = ExerciseType.entries.find { it.name == cell("exercise_type") },
-            usual = cell("exercise_usual").toBooleanStrictOrNull(),
+            freeWeight = cell("exercise_free_weight").toBooleanStrictOrNull(),
             perSide = cell("exercise_per_side").toBooleanStrictOrNull(),
             calories = calories,
             floors = floors,
@@ -196,7 +196,7 @@ fun writeBackupCsv(exercises: List<Exercise>, sets: List<SetEntry>, zone: ZoneId
         csvRow(
             "start_time", "exercise_title", "set_index", "set_type", "weight_kg", "reps",
             "duration_seconds", "level", "day", "logged_at", "set_key", "exercise_type",
-            "exercise_usual", "reps_right", "exercise_per_side", "calories", "floors", "exercise_extra",
+            "exercise_free_weight", "reps_right", "exercise_per_side", "calories", "floors", "exercise_extra",
         ),
     )
     sets.sortedWith(compareBy({ it.day }, { it.loggedAt }, { it.setNumber })).forEach { set ->
@@ -215,7 +215,7 @@ fun writeBackupCsv(exercises: List<Exercise>, sets: List<SetEntry>, zone: ZoneId
                 set.loggedAt,
                 set.setKey,
                 exercise.type.name,
-                exercise.usual,
+                exercise.freeWeight,
                 set.repsRight,
                 exercise.perSide,
                 set.calories,

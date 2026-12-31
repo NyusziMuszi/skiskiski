@@ -103,7 +103,7 @@ class WorkoutCsvTest {
 
     @Test
     fun matchesHevyNamesToExercises() {
-        val names = listOf("Deadlift", "Stairclimb", "Horizontal leg press", "Triceps rope pulldown")
+        val names = listOf("Deadlift", "Stairclimb", "Horizontal leg press", "Triceps rope pulldown", "Lateral raise with lunge")
         val exercises = names.mapIndexed { i, name -> exercise(name, id = i + 1L) }
         fun match(name: String) = suggestMatch(name, exercises)?.name
         assertEquals("Deadlift", match("Deadlift (Barbell)"))
@@ -111,6 +111,7 @@ class WorkoutCsvTest {
         assertEquals("Stairclimb", match("Stair Machine (Floors)"))
         assertEquals("Horizontal leg press", match("Leg Press Horizontal (Machine)"))
         assertEquals("Triceps rope pulldown", match("Tricep Rope Pushdown"))
+        assertEquals("Lateral raise with lunge", match("Lunge (Dumbbell)"))
         assertNull(match("Cable Crunch"))
     }
 

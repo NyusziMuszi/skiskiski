@@ -20,10 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.eszter.skiskiski.data.Exercise
+import com.eszter.skiskiski.data.ExerciseGroup
+import com.eszter.skiskiski.data.group
 import com.eszter.skiskiski.logic.DotPattern
 import com.eszter.skiskiski.logic.moveExercise
 
-/** The Log's two lists with arrows. Each move is saved at once. */
+/** The Log's lists with arrows. Each move is saved at once. */
 @Composable
 fun ReorderScreen(
     exercises: List<Exercise>,
@@ -36,10 +38,10 @@ fun ReorderScreen(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Both headings always show, so an empty list can still be moved into.
-            listOf(true, false).forEach { usual ->
-                GroupHeading(if (usual) "Usual" else "Sometimes")
-                exercises.filter { it.usual == usual && !it.hidden }.forEach { exercise ->
+            ExerciseGroup.entries.forEach { group ->
+                val list = exercises.filter { it.group == group && !it.hidden }
+                if (list.isNotEmpty()) GroupHeading(group.title)
+                list.forEach { exercise ->
                     key(exercise.id) {
                         val up = moveExercise(exercises, exercise.id, -1)
                         val down = moveExercise(exercises, exercise.id, 1)
