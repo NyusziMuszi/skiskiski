@@ -9,6 +9,10 @@ import com.eszter.skiskiski.data.ExerciseType
 private val iconWords = listOf(
     "stair" to R.drawable.ic_ex_stairs,
     "elliptical" to R.drawable.ic_ex_elliptical,
+    "spinning" to R.drawable.ic_ex_spinning,
+    "spin bike" to R.drawable.ic_ex_spinning,
+    "spin class" to R.drawable.ic_ex_spinning,
+    "cycling" to R.drawable.ic_ex_spinning,
     "knee raise" to R.drawable.ic_ex_knee_raise,
     "leg raise" to R.drawable.ic_ex_knee_raise,
     "back extension" to R.drawable.ic_ex_back_extension,
